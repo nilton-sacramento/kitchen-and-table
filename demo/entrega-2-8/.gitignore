@@ -1,0 +1,15 @@
+# Estado privado gerado em tempo de execução. Nunca versionar.
+private/
+runtime/
+logs/
+*.env
+*.local
+private.json
+postgres.env
+estado.json
+execucao.lock
+parar.sinal
+ACESSOS-TESTE.md
+*.log
+*.tmp
+*.jar
