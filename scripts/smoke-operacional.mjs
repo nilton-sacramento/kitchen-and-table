@@ -74,6 +74,17 @@ export async function smokeOperational({fixture,targetLink,credential,cdp,evalua
   if(!await evaluate("(async()=>{const m=await import('/assets/operacional.js');const v=new Map();const storage={getItem:k=>v.get(k)||null,setItem:(k,x)=>v.set(k,x),removeItem:k=>v.delete(k)};const a=m.createOperationalLockState(storage);if(a.required)return false;a.require();if([...v.values()].some(x=>x!=='1'))return false;const b=m.createOperationalLockState(storage);if(!b.required)return false;b.confirmPin();return v.size===0&&m.createOperationalLockState(null).required})()"))throw new Error('Marca de bloqueio nao e booleana ou armazenamento indisponivel abre acesso');
   await evaluate("document.querySelector('#op-protected button').focus();true");await pause(5200);
   if(!await evaluate("document.activeElement===document.querySelector('#op-protected button')"))throw new Error('Polling removeu foco do teclado');
+  // Alternar abas não deve bloquear a sessão nem renovar o prazo de inatividade.
+  const outraAba=await cdp('Target.createTarget',{url:'about:blank',background:false});
+  try{
+    await wait("document.visibilityState==='hidden'",'aba operacional em segundo plano');
+    await pause(600);
+    await cdp('Page.bringToFront');
+    await wait("document.visibilityState==='visible'",'retorno a aba operacional');
+    await unlocked('Funcionario permissoes');
+    if(await evaluate("(async()=>(await fetch('/api/v1/operacional/contexto')).status)()")!==200)throw new Error('Alternar abas bloqueou a sessao no servidor');
+    pass('PIN: alternancia real de abas preserva sessao valida');
+  }finally{await cdp('Target.closeTarget',{targetId:outraAba.targetId});}
   // Regressao: bloquear sem rede nao pode ser contornado por F5 ao reconectar.
   await cdp('Network.enable');
   await cdp('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
