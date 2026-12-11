@@ -88,8 +88,11 @@ if(document.getElementById('operational-root')){
   });
   document.addEventListener('visibilitychange',()=>{
     clearTimeout(visibilityTimer);
-    if(document.visibilityState==='hidden'&&unlocked)visibilityTimer=setTimeout(()=>{if(!leaving&&document.visibilityState==='hidden'&&unlocked)void lock();},0);
-    else if(document.visibilityState==='visible'&&unlocked)void refresh();
+    // Alternar abas não é uma solicitação de bloqueio nem atividade do usuário.
+    // O prazo continua sendo controlado pelo servidor e pelo temporizador local.
+    if(document.visibilityState==='visible'&&unlocked){
+      if(performance.now()>=deadline)void lock();else void refresh();
+    }
   });
   window.addEventListener('pagehide',()=>{leaving=true;atendimento?.destroy();atendimento=null;clearTimeout(visibilityTimer);drafts.lock();$('op-protected').replaceChildren();$('op-protected').hidden=true;});
   window.addEventListener('pageshow',e=>{leaving=false;if(e.persisted){mask();refresh(true);}});
